@@ -11,8 +11,8 @@ As long as your system has the Segoe UI type face installed, and supports .NET 4
 | --------------- | -------------------- | ---------------------------------------------- |
 | Windows 11      | ✅ Supported        |                                                 |
 | Windows 10      | ✅ Supported        |                                                 |
-| Windows 8.1     | ✅ Supported        |                                                 |
-| Windows 8       | ✅ Supported        |                                                 |
+| Windows 8.1     | ⚠ UNTESTED          |                                                 |
+| Windows 8       | ⚠ UNTESTED          |                                                 |
 | Windows 7       | ⚠ Incompatibilities | Segoe UI typeface not fully natively installed. |
 
 LockKeys doesn't require any prerequisites. The EXE is self-installing: on first run it asks to install itself to `%APPDATA%\LockKeys`, updates any startup/uninstall registry entries to point there, and removes the original copy. You can enable **Open on startup** in Settings.
