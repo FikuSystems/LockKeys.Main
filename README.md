@@ -15,10 +15,10 @@ As long as your system has the Segoe UI type face installed, and supports .NET 4
 | Windows 8       | ✅ Supported        |                                                 |
 | Windows 7       | ⚠ Incompatibilities | Segoe UI typeface not fully natively installed. |
 
-LockKeys also doesn't require any prerequisites, so you can just put the EXE in your startup folder so it opens on login (until Start on logon is implemented).
+LockKeys doesn't require any prerequisites. The EXE is self-installing: on first run it asks to install itself to `%APPDATA%\LockKeys`, updates any startup/uninstall registry entries to point there, and removes the original copy. You can enable **Open on startup** in Settings.
 # Using LockKeys
 LockKeys is self explanatory with it's simple by design UI, although basic looking.
 
-The program is designed to be left running in the background in your system tray. The program opens in the tray with the settings window hidden, doubble click the icon to show the settings. Any changed settings are automaticaly saved.
+The program is designed to be left running in the background in your system tray. The program opens in the tray with the settings window hidden, double click the icon to show the settings. Any changed settings are automatically saved. Status popups don't steal focus and are suppressed while a fullscreen app or game is in the foreground. You can uninstall LockKeys from the About window or from Windows Apps & Features.
 # Updates and responce to issues
 This may be slow because this isnt our main project and focus.

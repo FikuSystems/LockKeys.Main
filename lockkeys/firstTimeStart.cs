@@ -1,13 +1,7 @@
-﻿using LockKeys.Properties;
+﻿using LockKeys;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LockKeys
@@ -21,10 +15,11 @@ namespace LockKeys
 
         private void button1_Click(object sender, EventArgs e)
         {
-            Settings.Default.FirstTimeStart = false;
-            Settings.Default.Save();
+            AppSettings.Current.FirstTimeStart = false;
+            AppSettings.Current.Save();
             this.Close();
         }
+
         private void gradients()
         {
             panel1.Paint += (sender, e) =>
@@ -35,11 +30,11 @@ namespace LockKeys
                     Color.FromArgb(179, 71, 0),
                     LinearGradientMode.Vertical))
                 {
-                    e.Graphics.FillRectangle(brush, panel1.ClientRectangle); ;
+                    e.Graphics.FillRectangle(brush, panel1.ClientRectangle);
                 }
             };
-
         }
+
         private void firstTimeStart_Load(object sender, EventArgs e)
         {
             gradients();

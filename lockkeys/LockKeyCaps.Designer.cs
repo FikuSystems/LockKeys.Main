@@ -59,15 +59,13 @@
             // 
             // timer1
             // 
-            this.timer1.Enabled = true;
+            this.timer1.Enabled = false;
             this.timer1.Interval = 3000;
-            this.timer1.Tick += new System.EventHandler(this.timer1_Tick);
             // 
             // fadeTimer
             // 
-            this.fadeTimer.Enabled = true;
-            this.fadeTimer.Interval = 1;
-            this.fadeTimer.Tick += new System.EventHandler(this.FadeTimer_Tick);
+            this.fadeTimer.Enabled = false;
+            this.fadeTimer.Interval = 15;
             // 
             // label3
             // 
@@ -97,7 +95,6 @@
             this.ShowIcon = false;
             this.ShowInTaskbar = false;
             this.TopMost = true;
-            this.Load += new System.EventHandler(this.LockKeyCaps_Load);
             this.ResumeLayout(false);
             this.PerformLayout();
 

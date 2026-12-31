@@ -29,6 +29,38 @@ namespace LockKeys
             this.Close();
         }
 
+        private void buttonUninstall_Click(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show(
+                this,
+                "Uninstall LockKeys?\r\n\r\nThis removes LockKeys, its settings, and its startup entry.",
+                "Uninstall LockKeys",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning);
+
+            if (result != DialogResult.Yes)
+            {
+                return;
+            }
+
+            try
+            {
+                Installer.Uninstall();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    "LockKeys could not be completely uninstalled.\r\n\r\n" + ex.Message,
+                    "Uninstall LockKeys",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            }
+
+            Application.Exit();
+        }
+
         private void button3_Click(object sender, EventArgs e)
         {
             OSL osl = new OSL();

@@ -1,36 +1,23 @@
 ﻿using LockKeys;
-using LockKeys.Properties;
-using Microsoft.Win32;
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
 using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Linq;
-using System.Runtime.CompilerServices;
-using System.Security.Cryptography;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-
-using System.Windows.Forms.PropertyGridInternal;
 
 namespace lockkeys
 {
     public partial class Form1 : Form
     {
-        LockKeyCaps lockkeycaps1 = new LockKeyCaps();
-        LockKeyNum lockkeynum1 = new LockKeyNum();
-        LockKeyScroll lockkeyscroll1 = new LockKeyScroll();
-        RegistryKey rkApp = Registry.CurrentUser.OpenSubKey("SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run", true);
+        private readonly LockKeyCaps lockkeycaps1 = new LockKeyCaps();
+        private readonly LockKeyNum lockkeynum1 = new LockKeyNum();
+        private readonly LockKeyScroll lockkeyscroll1 = new LockKeyScroll();
 
-        private bool previousCapsLockState = false;
-        private bool previousNumLockState = false;
-        private bool previousScrollLockState = false;
-        private bool appuseslighttheme = false;
-
-        private int value;
+        private bool previousCapsLockState;
+        private bool previousNumLockState;
+        private bool previousScrollLockState;
+        private bool lockStatesInitialized;
+        private bool appuseslighttheme;
+        private bool loading;
 
         public Form1()
         {
@@ -39,34 +26,53 @@ namespace lockkeys
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            if(Settings.Default.FirstTimeStart == false)
+            loading = true;
+            try
             {
-                firstTimeStart firsttime = new firstTimeStart();
-                firsttime.Show();
-            }
-            checkBox4.Checked = Settings.Default.StartAtLogon;
-            appuseslighttheme = Settings.Default.AppUsesLightTheme;
-            if (appuseslighttheme)
-            {
-                radioButton2.Checked = true;
-            }
-            else
-            {
-                radioButton1.Checked = true;
-            }
+                appuseslighttheme = AppSettings.Current.AppUsesLightTheme;
+                radioButton2.Checked = appuseslighttheme;
+                radioButton1.Checked = !appuseslighttheme;
 
-            checkBox1.Checked = Settings.Default.ShowCapsLock;
-            checkBox2.Checked = Settings.Default.ShowScrollLock;
-            checkBox3.Checked = Settings.Default.ShowNumLock;
-            value = Settings.Default.DissmissTime;
-            textBox1.Text = value.ToString();
-            lockkeycaps1.timer1.Interval = value;
-            lockkeynum1.timer1.Interval = value;
-            lockkeyscroll1.timer1.Interval = value;
+                checkBox1.Checked = AppSettings.Current.ShowCapsLock;
+                checkBox2.Checked = AppSettings.Current.ShowScrollLock;
+                checkBox3.Checked = AppSettings.Current.ShowNumLock;
 
-            UpdateLockStates();
-            gradients();
+                textBox1.Text = AppSettings.Current.DismissTime.ToString();
+
+                bool startupEnabled;
+                try
+                {
+                    startupEnabled = StartupManager.IsEnabled(Application.ExecutablePath);
+                }
+                catch
+                {
+                    startupEnabled = AppSettings.Current.StartAtLogon;
+                }
+
+                checkBox4.Checked = startupEnabled;
+                if (AppSettings.Current.StartAtLogon != startupEnabled)
+                {
+                    AppSettings.Current.StartAtLogon = startupEnabled;
+                    AppSettings.Current.Save();
+                }
+
+                timer1.Interval = 50;
+                ApplyTheme();
+                gradients();
+                UpdateLockStates();
+
+                if (AppSettings.Current.FirstTimeStart)
+                {
+                    var firsttime = new firstTimeStart();
+                    firsttime.Show();
+                }
+            }
+            finally
+            {
+                loading = false;
+            }
         }
+
         private void gradients()
         {
             panel1.Paint += (sender, e) =>
@@ -77,197 +83,99 @@ namespace lockkeys
                     Color.FromArgb(179, 71, 0),
                     LinearGradientMode.Vertical))
                 {
-                    e.Graphics.FillRectangle(brush, panel1.ClientRectangle); ;
+                    e.Graphics.FillRectangle(brush, panel1.ClientRectangle);
                 }
             };
-
         }
+
+        private void ApplyTheme()
+        {
+            Color backColor = appuseslighttheme ? SystemColors.Control : Color.FromArgb(20, 20, 20);
+            Color foreColor = appuseslighttheme ? Color.Black : Color.White;
+
+            lockkeycaps1.BackColor = backColor;
+            lockkeynum1.BackColor = backColor;
+            lockkeyscroll1.BackColor = backColor;
+
+            lockkeycaps1.ForeColor = foreColor;
+            lockkeynum1.ForeColor = foreColor;
+            lockkeyscroll1.ForeColor = foreColor;
+        }
+
+        private static string FormatLockLabel(string name, bool state)
+        {
+            return name + ": " + (state ? "On" : "Off");
+        }
+
         private void UpdateLockStates()
         {
-            // Check the state of Caps Lock
             bool capsLockState = Control.IsKeyLocked(Keys.CapsLock);
-            lblCapsLock.Text = "Caps Lock: " + (capsLockState ? "On" : "Off");
-
-
-            // Check the state of Num Lock
             bool numLockState = Control.IsKeyLocked(Keys.NumLock);
-            lblNumLock.Text = "Num Lock: " + (numLockState ? "On" : "Off");
-
-
-            // Check the state of Scroll Lock
             bool scrollLockState = Control.IsKeyLocked(Keys.Scroll);
-            lblScrollLock.Text = "Scroll Lock: " + (scrollLockState ? "On" : "Off");
 
+            if (!lockStatesInitialized)
+            {
+                lockStatesInitialized = true;
+                previousCapsLockState = capsLockState;
+                previousNumLockState = numLockState;
+                previousScrollLockState = scrollLockState;
+
+                lblCapsLock.Text = FormatLockLabel("Caps Lock", capsLockState);
+                lblNumLock.Text = FormatLockLabel("Num Lock", numLockState);
+                lblScrollLock.Text = FormatLockLabel("Scroll Lock", scrollLockState);
+                return;
+            }
+
+            bool fullscreen = FullscreenDetector.IsFullscreenForeground();
+
+            if (fullscreen)
+            {
+                lockkeycaps1.HidePopupImmediately();
+                lockkeynum1.HidePopupImmediately();
+                lockkeyscroll1.HidePopupImmediately();
+            }
 
             if (capsLockState != previousCapsLockState)
             {
-                if (capsLockState)
-                {
-                    ShowCapsLockForm();
-                }
-                else
-                {
-                    ShowCapsLockOffForm();
-                }
                 previousCapsLockState = capsLockState;
+                lblCapsLock.Text = FormatLockLabel("Caps Lock", capsLockState);
+
+                if (!fullscreen && checkBox1.Checked)
+                {
+                    lockkeycaps1.ShowPopup(capsLockState, AppSettings.Current.DismissTime);
+                }
             }
 
             if (numLockState != previousNumLockState)
             {
-                if (numLockState)
-                {
-                    ShowNumLockForm();
-                }
-                else
-                {
-                    ShowNumLockOffForm();
-                }
                 previousNumLockState = numLockState;
+                lblNumLock.Text = FormatLockLabel("Num Lock", numLockState);
+
+                if (!fullscreen && checkBox3.Checked)
+                {
+                    lockkeynum1.ShowPopup(numLockState, AppSettings.Current.DismissTime);
+                }
             }
 
             if (scrollLockState != previousScrollLockState)
             {
-                if (scrollLockState)
-                {
-                    ShowScrollLockForm();
-                }
-                else
-                {
-                    ShowScrollLockOffForm();
-                }
                 previousScrollLockState = scrollLockState;
-            }
-        }
+                lblScrollLock.Text = FormatLockLabel("Scroll Lock", scrollLockState);
 
-        private void ShowCapsLockForm()
-        {
-            if (checkBox1.Checked)
-            {
-                // Code to show form for Caps Lock On
-                lockkeycaps1.Show();
-                lockkeycaps1.label1.Text = "On";
-                lockkeycaps1.label3.Text = "";
-                lockkeycaps1.Opacity = 100;
-                lockkeycaps1.currentOpacity = 1.0;
-                lockkeycaps1.timer1.Start();
-                lockkeycaps1.timer1.Stop();
-                lockkeycaps1.timer1.Start();
-                lockkeycaps1.fadeTimer.Stop();
-            }
-        }
-
-        private void ShowCapsLockOffForm()
-        {
-            if (checkBox1.Checked)
-            {
-                // Code to show form for Caps Lock Off
-                lockkeycaps1.Show();
-                lockkeycaps1.label1.Text = "Off";
-                lockkeycaps1.label3.Text = "";
-                lockkeycaps1.Opacity = 100;
-                lockkeycaps1.currentOpacity = 1.0;
-                lockkeycaps1.timer1.Start();
-                lockkeycaps1.timer1.Stop();
-                lockkeycaps1.timer1.Start();
-                lockkeycaps1.fadeTimer.Stop();
-            }
-        }
-
-        private void ShowNumLockForm()
-        {
-            if (checkBox2.Checked)
-            {
-                // Code to show form for Num Lock On
-                lockkeynum1.Show();
-                lockkeynum1.label1.Text = "On";
-                lockkeynum1.label3.Text = "";
-                lockkeynum1.Opacity = 100;
-                lockkeynum1.currentOpacity = 1.0;
-                lockkeynum1.timer1.Start();
-                lockkeynum1.timer1.Stop();
-                lockkeynum1.timer1.Start();
-                lockkeynum1.fadeTimer.Stop();
-            }
-        }
-
-        private void ShowNumLockOffForm()
-        {
-            if (checkBox2.Checked)
-            {
-                // Code to show form for Num Lock Off
-                lockkeynum1.Show();
-                lockkeynum1.label1.Text = "Off";
-                lockkeynum1.label3.Text = "";
-                lockkeynum1.Opacity = 100;
-                lockkeynum1.currentOpacity = 1.0;
-                lockkeynum1.timer1.Start();
-                lockkeynum1.timer1.Stop();
-                lockkeynum1.timer1.Start();
-                lockkeynum1.fadeTimer.Stop();
-            }
-        }
-
-        private void ShowScrollLockForm()
-        {
-            if (checkBox3.Checked)
-            {
-                // Code to show form for Scroll Lock On
-                lockkeyscroll1.Show();
-                lockkeyscroll1.label1.Text = "On";
-                lockkeyscroll1.label3.Text = "";
-                lockkeyscroll1.Opacity = 100;
-                lockkeyscroll1.currentOpacity = 1.0;
-                lockkeyscroll1.timer1.Start();
-                lockkeyscroll1.timer1.Stop();
-                lockkeyscroll1.timer1.Start();
-                lockkeyscroll1.fadeTimer.Stop();
-            }
-        }
-
-        private void ShowScrollLockOffForm()
-        {
-            if (checkBox3.Checked)
-            {
-                // Code to show form for Scroll Lock Off
-                lockkeyscroll1.Show();
-                lockkeyscroll1.label1.Text = "Off";
-                lockkeyscroll1.label3.Text = "";
-                lockkeyscroll1.Opacity = 100;
-                lockkeyscroll1.currentOpacity = 1.0;
-                lockkeyscroll1.timer1.Start();
-                lockkeyscroll1.timer1.Stop();
-                lockkeyscroll1.timer1.Start();
-                lockkeyscroll1.fadeTimer.Stop();
+                if (!fullscreen && checkBox2.Checked)
+                {
+                    lockkeyscroll1.ShowPopup(scrollLockState, AppSettings.Current.DismissTime);
+                }
             }
         }
 
         private void timer1_Tick(object sender, EventArgs e)
         {
-            // Periodically update the state of locking keys
             UpdateLockStates();
-            if (appuseslighttheme)
-            {
-                lockkeyscroll1.BackColor = SystemColors.Control;
-                lockkeynum1.BackColor = SystemColors.Control;
-                lockkeycaps1.BackColor = SystemColors.Control;
-                lockkeyscroll1.ForeColor = Color.Black;
-                lockkeynum1.ForeColor = Color.Black;
-                lockkeycaps1.ForeColor = Color.Black;
-            }
-            else
-            {
-                lockkeyscroll1.BackColor = Color.FromArgb(20, 20, 20);
-                lockkeynum1.BackColor = Color.FromArgb(20, 20, 20);
-                lockkeycaps1.BackColor = Color.FromArgb(20, 20, 20);
-                lockkeyscroll1.ForeColor = Color.White;
-                lockkeynum1.ForeColor = Color.White;
-                lockkeycaps1.ForeColor = Color.White;
-            }
         }
 
         private void panel1_Paint(object sender, PaintEventArgs e)
         {
-
         }
 
         private void button1_Click(object sender, EventArgs e)
@@ -281,9 +189,15 @@ namespace lockkeys
 
         private void notifyIcon1_MouseDoubleClick(object sender, MouseEventArgs e)
         {
+            ShowSettingsWindow();
+        }
+
+        private void ShowSettingsWindow()
+        {
             this.WindowState = FormWindowState.Normal;
             this.ShowInTaskbar = true;
             this.Show();
+            this.Activate();
         }
 
         private void button3_Click(object sender, EventArgs e)
@@ -296,58 +210,96 @@ namespace lockkeys
             // Allow only numeric characters, backspace, and delete
             if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar))
             {
-                e.Handled = true; // Suppress the key press event
+                e.Handled = true;
             }
         }
+
         private void button2_Click(object sender, EventArgs e)
         {
-            value = int.Parse(textBox1.Text);
-            lockkeycaps1.timer1.Interval = value;
-            lockkeynum1.timer1.Interval = value;
-            lockkeyscroll1.timer1.Interval = value;
+            int value;
+            if (!int.TryParse(textBox1.Text.Trim(), out value) || value < 100 || value > 60000)
+            {
+                MessageBox.Show(
+                    this,
+                    "Enter a dismiss time between 100 and 60000 milliseconds.",
+                    "LockKeys",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
 
-            Settings.Default.DissmissTime = value;
-            Settings.Default.Save();
+            AppSettings.Current.DismissTime = value;
+            AppSettings.Current.Save();
+            textBox1.Text = value.ToString();
+        }
+
+        private void SetTheme(bool light)
+        {
+            if (loading || appuseslighttheme == light)
+            {
+                return;
+            }
+
+            appuseslighttheme = light;
+            AppSettings.Current.AppUsesLightTheme = light;
+            AppSettings.Current.Save();
+            ApplyTheme();
         }
 
         private void radioButton1_CheckedChanged(object sender, EventArgs e)
         {
-            appuseslighttheme = false;
-            Settings.Default.AppUsesLightTheme = appuseslighttheme;
-            Settings.Default.Save();
+            if (radioButton1.Checked)
+            {
+                SetTheme(false);
+            }
         }
 
         private void radioButton2_CheckedChanged(object sender, EventArgs e)
         {
-            appuseslighttheme = true;
-            Settings.Default.AppUsesLightTheme = appuseslighttheme;
-            Settings.Default.Save();
+            if (radioButton2.Checked)
+            {
+                SetTheme(true);
+            }
         }
 
         private void checkBox1_CheckedChanged(object sender, EventArgs e)
         {
-            Settings.Default.ShowCapsLock = checkBox1.Checked;
-            Settings.Default.Save();
+            if (loading)
+            {
+                return;
+            }
+
+            AppSettings.Current.ShowCapsLock = checkBox1.Checked;
+            AppSettings.Current.Save();
         }
 
         private void checkBox2_CheckedChanged(object sender, EventArgs e)
         {
-            Settings.Default.ShowScrollLock = checkBox2.Checked;
-            Settings.Default.Save();
+            if (loading)
+            {
+                return;
+            }
+
+            AppSettings.Current.ShowScrollLock = checkBox2.Checked;
+            AppSettings.Current.Save();
         }
 
         private void checkBox3_CheckedChanged(object sender, EventArgs e)
         {
-            Settings.Default.ShowNumLock = checkBox3.Checked;
-            Settings.Default.Save();
+            if (loading)
+            {
+                return;
+            }
+
+            AppSettings.Current.ShowNumLock = checkBox3.Checked;
+            AppSettings.Current.Save();
         }
 
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
-
         }
 
-        private void Form1_HelpButtonClicked(object sender, CancelEventArgs e)
+        private void Form1_HelpButtonClicked(object sender, System.ComponentModel.CancelEventArgs e)
         {
             About about = new About();
             about.Show();
@@ -355,14 +307,31 @@ namespace lockkeys
 
         private void checkBox4_CheckedChanged(object sender, EventArgs e)
         {
-            Settings.Default.StartAtLogon = checkBox4.Checked;
-            if (Settings.Default.StartAtLogon)
+            if (loading)
             {
-                rkApp.SetValue("LockKeys.exe", Application.ExecutablePath);
+                return;
             }
-            else
+
+            bool enable = checkBox4.Checked;
+
+            try
             {
-                rkApp.SetValue("LockKeys.exe", false);
+                StartupManager.SetEnabled(enable, Application.ExecutablePath);
+                AppSettings.Current.StartAtLogon = enable;
+                AppSettings.Current.Save();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    this,
+                    "Could not update the startup setting.\r\n\r\n" + ex.Message,
+                    "LockKeys",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+
+                loading = true;
+                checkBox4.Checked = !enable;
+                loading = false;
             }
         }
 
@@ -378,9 +347,13 @@ namespace lockkeys
 
         private void toolStripMenuItem2_Click(object sender, EventArgs e)
         {
-            this.WindowState = FormWindowState.Normal;
-            this.ShowInTaskbar = true;
-            this.Show();
+            ShowSettingsWindow();
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            notifyIcon1.Visible = false;
+            base.OnFormClosing(e);
         }
     }
 }

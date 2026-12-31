@@ -112,7 +112,7 @@
             // timer1
             // 
             this.timer1.Enabled = true;
-            this.timer1.Interval = 1;
+            this.timer1.Interval = 50;
             this.timer1.Tick += new System.EventHandler(this.timer1_Tick);
             // 
             // panel1
@@ -191,7 +191,7 @@
             this.groupBox6.Size = new System.Drawing.Size(97, 102);
             this.groupBox6.TabIndex = 5;
             this.groupBox6.TabStop = false;
-            this.groupBox6.Text = "Apperance";
+            this.groupBox6.Text = "Appearance";
             // 
             // radioButton2
             // 
@@ -285,7 +285,7 @@
             this.textBox1.Size = new System.Drawing.Size(111, 20);
             this.textBox1.TabIndex = 1;
             this.textBox1.Text = "3000";
-            this.Info.SetToolTip(this.textBox1, "Sets the time untill the idicator dismisses (in ms)");
+            this.Info.SetToolTip(this.textBox1, "How long the indicator stays visible (in milliseconds)");
             this.textBox1.TextChanged += new System.EventHandler(this.textBox1_TextChanged);
             this.textBox1.KeyPress += new System.Windows.Forms.KeyPressEventHandler(this.TextBox1_KeyPress);
             // 
@@ -296,7 +296,7 @@
             this.checkBox4.Name = "checkBox4";
             this.checkBox4.Size = new System.Drawing.Size(89, 17);
             this.checkBox4.TabIndex = 0;
-            this.checkBox4.Text = "Start at logon";
+            this.checkBox4.Text = "Open on startup";
             this.checkBox4.UseVisualStyleBackColor = true;
             this.checkBox4.CheckedChanged += new System.EventHandler(this.checkBox4_CheckedChanged);
             // 

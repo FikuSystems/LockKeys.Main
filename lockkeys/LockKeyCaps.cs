@@ -1,66 +1,33 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
 
 namespace LockKeys
 {
-    public partial class LockKeyCaps : Form
+    public partial class LockKeyCaps : PopupForm
     {
-        private int fadeStep = 5;
-        public double currentOpacity = 1.0;
         public LockKeyCaps()
         {
             InitializeComponent();
+            InitializePopup();
         }
 
-        private void LockKeyCaps_Load(object sender, EventArgs e)
+        protected override Label StatusLabel
         {
-            Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
-            int xPos = workingArea.Left + (workingArea.Width - this.Width) / 2;
-            int yPos = workingArea.Top + 60;
-            this.Location = new Point(xPos, yPos);
+            get { return label1; }
         }
 
-        private void timer1_Tick(object sender, EventArgs e)
+        protected override Label IconLabel
         {
-            fadeTimer.Start();
+            get { return label3; }
         }
 
-        private void FadeTimer_Tick(object sender, EventArgs e)
+        protected override Timer DismissTimer
         {
-            // Decrease opacity by fadeStep
-            currentOpacity -= fadeStep / 255.0;
-
-            if (currentOpacity <= 0)
-            {
-                // If opacity reaches zero, close the form
-                fadeTimer.Stop();
-                timer1.Stop();
-
-                this.Hide();
-                currentOpacity = 1.0;
-                this.Opacity = 100;
-            }
-            else
-            {
-                // Update the form's opacity
-                this.Opacity = currentOpacity;
-            }
+            get { return timer1; }
         }
 
-        private void Form1_FormClosing(object sender, FormClosingEventArgs e)
+        protected override Timer FadeTimer
         {
-            // Start fading out when the form is closing
-            fadeTimer.Start();
-
-            // Cancel the default closing action to allow custom fade out
-            e.Cancel = true;
+            get { return fadeTimer; }
         }
     }
 }
